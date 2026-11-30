@@ -11,10 +11,20 @@
   <title>AI Knowledge Hub</title>
 </head>
 <body>
+  <dialog id="cloudDialog" style="background:#17252d;color:#e4eef0;border:1px solid #49616b;border-radius:14px;padding:24px;max-width:90vw;width:360px">
+    <form id="cloudForm">
+      <h2>Unlock cloud access</h2><p>Enter your private Cloudflare password. Local notes remain available offline.</p>
+      <input id="cloudKey" type="password" autocomplete="current-password" required minlength="20" maxlength="512" placeholder="Cloud password" style="width:100%;padding:12px;box-sizing:border-box">
+      <p id="cloudError" role="alert"></p>
+      <button id="confirmUnlock" class="button primary" type="submit">Unlock</button>
+      <button id="cancelUnlock" class="button subtle" type="button">Cancel</button>
+    </form>
+  </dialog>
   <header class="topbar">
     <a class="brand" href="/" aria-label="AI Knowledge Hub home"><span class="brand-mark">K</span><span>Knowledge Hub</span></a>
     <div class="top-actions">
       <span id="connection" class="status">Checking…</span>
+      <button id="unlockBtn" class="button subtle">Unlock cloud</button>
       <button id="syncBtn" class="button subtle">Sync</button>
     </div>
   </header>

@@ -1,20 +1,14 @@
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}});
-const cors = origin => ({ "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials":"true", "Access-Control-Allow-Methods":"GET,POST,DELETE,OPTIONS", "Access-Control-Allow-Headers":"Content-Type", "Vary":"Origin" });
+const cors = origin => ({ "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods":"GET,POST,DELETE,OPTIONS", "Access-Control-Allow-Headers":"Content-Type, Authorization", "Vary":"Origin" });
 const enc = new TextEncoder();
-function b64urlDecode(s){return Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));}
-async function verifyAccess(request, env){
-  if(!env.ACCESS_TEAM_DOMAIN||env.ACCESS_TEAM_DOMAIN.startsWith("YOUR-")||!env.ACCESS_AUD||env.ACCESS_AUD.startsWith("REPLACE"))return false;
-  const token=request.headers.get("CF-Access-Jwt-Assertion");if(!token)return false;
-  try{
-    const [h,p,s]=token.split(".");if(!h||!p||!s)return false;
-    const header=JSON.parse(new TextDecoder().decode(b64urlDecode(h)));
-    const payload=JSON.parse(new TextDecoder().decode(b64urlDecode(p)));
-    if(header.alg!=="RS256"||payload.iss!==`https://${env.ACCESS_TEAM_DOMAIN}`||!Array.isArray(payload.aud)||!payload.aud.includes(env.ACCESS_AUD)||payload.exp*1000<Date.now())return false;
-    const jwksRes=await fetch(`https://${env.ACCESS_TEAM_DOMAIN}/cdn-cgi/access/certs`,{cf:{cacheTtl:300}});
-    if(!jwksRes.ok)return false;const jwks=await jwksRes.json();const jwk=jwks.keys.find(k=>k.kid===header.kid);if(!jwk)return false;
-    const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
-    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,b64urlDecode(s),enc.encode(`${h}.${p}`));
-  }catch{return false;}
+async function verifyPassword(request, env){
+  const secret=env.APP_PASSWORD;
+  if(typeof secret!=="string" || secret.length<20)return false;
+  const header=request.headers.get("Authorization")||"";
+  if(!header.startsWith("Bearer ")||header.length>4096)return false;
+  const digest=async value=>new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(value)));
+  const a=await digest(header.slice(7)), b=await digest(secret);
+  let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
 }
 async function readBody(req){try{return await req.json();}catch{return null;}}
 export default {
@@ -24,7 +18,7 @@ export default {
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors(allowed)});
   if(origin&&origin!==allowed)return json({error:"Origin not allowed"},403);
   const headers=cors(allowed);
-  if(!await verifyAccess(request,env))return json({error:"Access required. Configure Cloudflare Access and the Worker JWT settings."},401,headers);
+  if(!await verifyPassword(request,env))return json({error:"Cloud unlock required."},401,headers);
   const url=new URL(request.url),path=url.pathname;
   try{
    if(path==="/api/health"&&request.method==="GET")return json({ok:true,service:"AI Knowledge Hub API"},200,headers);
