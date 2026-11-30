@@ -1,0 +1,16 @@
+name = "ai-knowledge-hub-api"
+main = "worker/index.js"
+compatibility_date = "2026-11-30"
+
+[vars]
+ALLOWED_ORIGIN = "https://YOUR-PROJECT.pages.dev"
+ACCESS_TEAM_DOMAIN = "YOUR-TEAM.cloudflareaccess.com"
+ACCESS_AUD = "REPLACE_WITH_ACCESS_APPLICATION_AUD"
+AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+
+[[kv_namespaces]]
+binding = "KNOWLEDGE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[ai]
+binding = "AI"

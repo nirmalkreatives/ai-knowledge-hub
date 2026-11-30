@@ -1,0 +1,17 @@
+{
+  "name": "AI Knowledge Hub",
+  "short_name": "Knowledge Hub",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "description": "Your personal knowledge system",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="description" content="A private, personal AI knowledge hub.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <title>AI Knowledge Hub</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="AI Knowledge Hub home"><span class="brand-mark">K</span><span>Knowledge Hub</span></a>
+    <div class="top-actions">
+      <span id="connection" class="status">Checking…</span>
+      <button id="syncBtn" class="button subtle">Sync</button>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <p class="eyebrow">YOUR SPACE</p>
+      <button id="allNotesBtn" class="nav-item active">▤ &nbsp; All knowledge <span id="noteCount">0</span></button>
+      <div class="side-note">Capture ideas, articles, links and things you want to understand.</div>
+      <div class="sidebar-bottom">
+        <button id="exportBtn" class="nav-item">↓ &nbsp; Export backup</button>
+        <label class="nav-item import-label">↑ &nbsp; Import backup<input id="importFile" type="file" accept="application/json"></label>
+      </div>
+    </aside>
+    <section class="content">
+      <div class="heading-row">
+        <div><p class="eyebrow">PERSONAL KNOWLEDGE SYSTEM</p><h1>Your thinking space.</h1><p class="subheading">Capture it. Understand it. Connect it. Apply it.</p></div>
+        <button id="newNoteBtn" class="button primary">＋ New note</button>
+      </div>
+      <div class="toolbar">
+        <input id="searchInput" class="search" type="search" placeholder="Search your knowledge…" autocomplete="off">
+        <select id="filterSelect" aria-label="Filter notes"><option value="all">All types</option><option value="note">Notes</option><option value="link">Links</option></select>
+      </div>
+      <div id="noteList" class="note-list"></div>
+      <section id="editor" class="editor hidden">
+        <div class="editor-top"><span class="eyebrow" id="editorMode">NEW KNOWLEDGE</span><button id="closeEditor" class="icon-button" aria-label="Close">×</button></div>
+        <input id="titleInput" class="title-input" placeholder="Give this idea a title…" maxlength="180">
+        <div class="editor-meta"><select id="typeInput"><option value="note">Note</option><option value="link">Link / article</option></select><input id="urlInput" placeholder="Source URL (optional)" type="url"></div>
+        <textarea id="bodyInput" placeholder="Write what you learned, paste a transcript, add a thought…"></textarea>
+        <div class="editor-actions"><button id="deleteBtn" class="button danger hidden">Delete</button><span id="saveHint" class="muted">Saved on this device first.</span><button id="saveBtn" class="button primary">Save note</button></div>
+        <div class="ai-panel">
+          <div><p class="eyebrow">AI ASSISTANT</p><strong>Understand this note</strong><p class="muted">Uses the free Workers AI allowance configured on your Cloudflare account.</p></div>
+          <div class="ai-actions"><button data-ai="summarise" class="button subtle ai-button">Summarise</button><button data-ai="explain" class="button subtle ai-button">Explain simply</button><button data-ai="extract" class="button subtle ai-button">Key takeaways</button></div>
+          <pre id="aiResult" class="ai-result hidden"></pre>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
