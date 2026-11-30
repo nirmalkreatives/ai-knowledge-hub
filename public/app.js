@@ -1,5 +1,5 @@
 // Set this to the deployed Worker URL before publishing.
-const API_BASE = "https://REPLACE-WITH-YOUR-WORKER.workers.dev";
+const API_BASE = "https://ai-knowledge-hub.nirmalkreatives.workers.dev";
 const DB_NAME = "ai-knowledge-hub";
 let db, notes = [], editingId = null;
 const $ = id => document.getElementById(id);
