@@ -1,3 +1,4 @@
+import {facebookURL,extractFacebook} from "./media.js";
 const json = (data, status=200, headers={}) => new Response(JSON.stringify(data), {status, headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers}});
 const cors = origin => ({ "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods":"GET,POST,DELETE,OPTIONS", "Access-Control-Allow-Headers":"Content-Type, Authorization", "Vary":"Origin" });
 const enc = new TextEncoder();
@@ -24,7 +25,9 @@ async function background(env){
    if(/^https?:\/\/\S+$/.test(material)){
     const u=new URL(material);
     const hosts=["docs.anthropic.com","code.claude.com","platform.claude.com","developers.cloudflare.com","developer.mozilla.org","docs.python.org","nodejs.org","openai.com"];
-    if(u.protocol!=="https:"||u.username||u.password||u.port||!hosts.includes(u.hostname)||u.search){status="needs_content";patch.summary="Source content not retrieved. Paste permitted captions or transcript into this note.";}
+    if(facebookURL(material)){
+     const m=await extractFacebook(material);status="needs_content";patch.summary=m?`Public metadata only (not a transcript). ${m.title} ${m.description} ${m.mediaDetected?"Media reference detected; audio transcription not implemented.":"No direct media reference detected."}`.slice(0,10000):"Facebook public content unavailable. Login or user-provided recording may be required.";
+    }else if(u.protocol!=="https:"||u.username||u.password||u.port||!hosts.includes(u.hostname)||u.search){status="needs_content";patch.summary="Source content not retrieved. Paste permitted captions or transcript into this note.";}
     else{
      const r=await fetch(u.href,{redirect:"manual",signal:AbortSignal.timeout(12000)});
      if(!r.ok||!r.headers.get("content-type")?.includes("text/html")){status="needs_content";patch.summary="Public page unavailable. Paste the source text.";}
