@@ -43,7 +43,7 @@
         <div><p class="eyebrow">PERSONAL KNOWLEDGE SYSTEM</p><h1>Your thinking space.</h1><p class="subheading">Capture it. Understand it. Connect it. Apply it.</p></div>
         <button id="newNoteBtn" class="button primary">＋ New note</button>
       </div>
-      <div class="toolbar">
+      <section class="editor" id="capturePanel"><p class="eyebrow">QUICK CAPTURE · AUTO SAVE</p><h2>Paste anything</h2><textarea id="captureInput" aria-label="Paste content to save automatically" placeholder="Paste a link, text or code here…" rows="2"></textarea><button id="pasteBtn" class="button primary">Paste from clipboard</button> <button id="retryBtn" class="button subtle">Process pending AI</button><p id="captureStatus" role="status" class="muted">Saved immediately, AI processed when online and unlocked.</p></section><div class="toolbar">
         <input id="searchInput" class="search" type="search" placeholder="Search your knowledge…" autocomplete="off">
         <select id="filterSelect" aria-label="Filter notes"><option value="all">All types</option><option value="note">Notes</option><option value="link">Links</option></select>
       </div>
@@ -57,7 +57,7 @@
         <div class="ai-panel">
           <div><p class="eyebrow">AI ASSISTANT</p><strong>Understand this note</strong><p class="muted">Uses the free Workers AI allowance configured on your Cloudflare account.</p></div>
           <div class="ai-actions"><button data-ai="summarise" class="button subtle ai-button">Summarise</button><button data-ai="explain" class="button subtle ai-button">Explain simply</button><button data-ai="extract" class="button subtle ai-button">Key takeaways</button></div>
-          <pre id="aiResult" class="ai-result hidden"></pre>
+          <div id="savedAI" class="muted" style="white-space:pre-wrap"></div><pre id="aiResult" class="ai-result hidden"></pre>
         </div>
       </section>
     </section>
