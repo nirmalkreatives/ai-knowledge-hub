@@ -12,3 +12,6 @@ id = "843120c5fbd44787a96da0d8a7d195aa"
 
 [ai]
 binding = "AI"
+
+[triggers]
+crons = ["*/5 * * * *"]
