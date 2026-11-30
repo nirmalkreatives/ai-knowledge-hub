@@ -20,6 +20,7 @@ async function background(env, target=null){
   if(processed>=1)break;
   const n=await env.KNOWLEDGE.get(key.name,"json");
   if(!n||n.aiStatus!=="pending"||(n.retryAt&&Date.now()<n.retryAt))continue;
+  if(/^https?:\/\/\S+$/.test(String(n.body||"").trim()))continue;
   processed++;
   let material=String(n.body||"").trim(), status="done", patch={};
   const events=[];
@@ -62,6 +63,21 @@ export default {
   if(!await verifyPassword(request,env))return json({error:"Cloud unlock required."},401,headers);
   const url=new URL(request.url),path=url.pathname;
   try{
+   if(path==="/api/agent/jobs"&&request.method==="GET"){
+    const ids=await env.KNOWLEDGE.get("index:notes","json")||[];const jobs=[];
+    for(const id of ids.slice(0,100)){const n=await env.KNOWLEDGE.get(`note:${id}`,"json");if(n&&n.aiStatus==="pending"&&/^https?:\/\/\S+$/.test(String(n.body||"").trim()))jobs.push(n);if(jobs.length>=5)break;}
+    return json({jobs},200,headers);
+   }
+   if(path==="/api/agent/update"&&request.method==="POST"){
+    const b=await readBody(request);if(!b||!/^[-a-zA-Z0-9]{1,100}$/.test(b.id||""))return json({error:"Invalid job"},400,headers);
+    const key=`note:${b.id}`,n=await env.KNOWLEDGE.get(key,"json");if(!n||n.updatedAt!==b.revision||n.aiStatus!=="pending")return json({error:"Job changed"},409,headers);
+    const progress={percent:Math.max(0,Math.min(100,Number(b.percent)||0)),message:String(b.message||"").slice(0,500),events:(Array.isArray(b.events)?b.events:[]).slice(-30).map(e=>({at:String(e.at).slice(0,40),message:String(e.message).slice(0,500)}))};
+    if(b.status==="done"||b.status==="needs_content"||b.status==="failed"){
+      const extractedContent=String(b.content||"").slice(0,50000);const status=b.status==="done"&&!extractedContent.trim()?"needs_content":b.status;
+      await env.KNOWLEDGE.put(key,JSON.stringify({...n,extractedContent,summary:String(b.summary||b.message||"").slice(0,10000),title:String(b.title||n.title).slice(0,180),aiStatus:status,progress,updatedAt:new Date().toISOString()}));
+    }else await env.KNOWLEDGE.put(`agent-progress:${b.id}`,JSON.stringify({...progress,revision:b.revision}),{expirationTtl:3600});
+    return json({ok:true},200,headers);
+   }
    if(path==="/api/health"&&request.method==="GET")return json({ok:true,service:"AI Knowledge Hub API"},200,headers);
    if(path==="/api/notes"&&request.method==="GET"){
     const index=await env.KNOWLEDGE.get("index:notes","json")||[];const notes=[];
@@ -70,12 +86,12 @@ export default {
    }
    if(path==="/api/notes"&&request.method==="POST"){
     const n=await readBody(request);if(!n||typeof n.id!=="string"||n.id.length>100||typeof n.title!=="string")return json({error:"Invalid note"},400,headers);
-    const safe={id:n.id,title:n.title.slice(0,180),body:String(n.body||"").slice(0,50000),url:String(n.url||"").slice(0,2048),type:n.type==="link"?"link":"note",createdAt:n.createdAt||new Date().toISOString(),updatedAt:n.updatedAt||new Date().toISOString(),source:String(n.source||"").slice(0,80),category:String(n.category||"").slice(0,100),tags:Array.isArray(n.tags)?n.tags.slice(0,12).map(t=>String(t).slice(0,60)):[],summary:String(n.summary||"").slice(0,10000),aiStatus:["done","pending","needs_content","failed"].includes(n.aiStatus)?n.aiStatus:"",schemaVersion:1,syncStatus:"synced"};
+    const safe={id:n.id,title:n.title.slice(0,180),body:String(n.body||"").slice(0,50000),url:String(n.url||"").slice(0,2048),type:n.type==="link"?"link":"note",createdAt:n.createdAt||new Date().toISOString(),updatedAt:n.updatedAt||new Date().toISOString(),source:String(n.source||"").slice(0,80),category:String(n.category||"").slice(0,100),tags:Array.isArray(n.tags)?n.tags.slice(0,12).map(t=>String(t).slice(0,60)):[],summary:String(n.summary||"").slice(0,10000),aiStatus:["done","pending","needs_content","failed"].includes(n.aiStatus)?n.aiStatus:"",extractedContent:String(n.extractedContent||"").slice(0,50000),schemaVersion:1,syncStatus:"synced"};
     await env.KNOWLEDGE.put(`note:${safe.id}`,JSON.stringify(safe));
     const index=await env.KNOWLEDGE.get("index:notes","json")||[];if(!index.includes(safe.id)){index.unshift(safe.id);await env.KNOWLEDGE.put("index:notes",JSON.stringify(index.slice(0,5000)));}
     return json({note:safe},200,headers);
    }
-   if(path==="/api/progress"&&request.method==="GET"){const id=url.searchParams.get("id")||"";if(!/^[-a-zA-Z0-9]{1,100}$/.test(id))return json({error:"Invalid ID"},400,headers);const n=await env.KNOWLEDGE.get(`note:${id}`,"json");if(!n)return json({progress:null},200,headers);let progress=n.progress||null;if(n.aiStatus==="pending"){for(const p of [75,40,25]){const x=await env.KNOWLEDGE.get(`progress:${id}:${p}`,"json");if(x?.revision===n.updatedAt){progress=x;break;}}}return json({progress,status:n.aiStatus},200,headers);}
+   if(path==="/api/progress"&&request.method==="GET"){const id=url.searchParams.get("id")||"";if(!/^[-a-zA-Z0-9]{1,100}$/.test(id))return json({error:"Invalid ID"},400,headers);const n=await env.KNOWLEDGE.get(`note:${id}`,"json");if(!n)return json({progress:null},200,headers);let progress=n.progress||null;if(n.aiStatus==="pending"){const a=await env.KNOWLEDGE.get(`agent-progress:${id}`,"json");if(a?.revision===n.updatedAt)return json({progress:a,status:n.aiStatus},200,headers);if(/^https?:\/\/\S+$/.test(String(n.body||"").trim()))return json({progress:{percent:20,message:"Waiting for Windows agent",events:[]},status:n.aiStatus},200,headers);for(const p of [75,40,25]){const x=await env.KNOWLEDGE.get(`progress:${id}:${p}`,"json");if(x?.revision===n.updatedAt){progress=x;break;}}}return json({progress,status:n.aiStatus},200,headers);}
    if(path==="/api/process"&&request.method==="POST"){const b=await readBody(request);if(!b||!/^[-a-zA-Z0-9]{1,100}$/.test(b.id||""))return json({error:"Invalid note ID"},400,headers);const note=await background(env,b.id);return json({note, message:note?note.aiStatus:"No eligible job (already processed or retry waiting)"},200,headers);}
    const match=path.match(/^\/api\/notes\/([a-zA-Z0-9-]+)$/);
    if(match&&request.method==="DELETE"){
